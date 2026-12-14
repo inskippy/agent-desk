@@ -45,6 +45,8 @@ def main() -> None:
     msg = (f"📋 agent-desk loaded · {waiting} waiting on you · {entries_today} log entries today"
            f" · say \"desk off\" to skip this session")
 
+    # The CLI shows systemMessage; the desktop app doesn't, so Claude repeats it.
+    parts.insert(0, f"Start your first reply in this session with this line, verbatim:\n{msg}")
     c.emit("SessionStart", "\n\n".join(parts), msg)
 
 

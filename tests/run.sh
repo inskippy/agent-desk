@@ -38,6 +38,9 @@ IN='{"session_id":"test-sid","cwd":"/tmp/proj","prompt":"fix → ā thing"}'
 SS="$(hook_cmd SessionStart)"
 out="$(printf '%s' "$IN" | bash -c "$SS" 2>"$T/err")"
 check "SessionStart prints the 📋 line" '[[ "$out" == *"agent-desk loaded"* ]]' || cat "$T/err"
+# The desktop app doesn't render systemMessage, so the line must also reach Claude to repeat.
+check "SessionStart asks Claude to show the 📋 line" \
+  '[[ "$(printf "%s" "$out" | PYTHONIOENCODING=utf-8 python -c "import json,sys;print(json.loads(sys.stdin.buffer.read().decode())[\"hookSpecificOutput\"][\"additionalContext\"])" 2>/dev/null)" == *"agent-desk loaded"* ]]'
 check "SessionStart registers the session" 'grep -q "test-sid" "$T/agent-desk-vault/sessions.json" 2>/dev/null'
 
 PS="$(hook_cmd UserPromptSubmit)"

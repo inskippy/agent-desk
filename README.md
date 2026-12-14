@@ -63,7 +63,7 @@ Claude, do these in order and report each result:
 2. Run `bash tests/run.sh`. It must print `PASS`. If it doesn't, stop and report which checks failed.
 3. Run `bash install.sh`.
 4. Check that `~/.claude/settings.json` has `SessionStart` and `UserPromptSubmit` hooks that point at `~/.claude/agent-desk/hooks/`. On a work machine, also check for managed settings: `/Library/Application Support/ClaudeCode/managed-settings.json` (macOS), `/etc/claude-code/managed-settings.json` (Linux), or `C:\Program Files\ClaudeCode\managed-settings.json` (Windows). If it sets `allowManagedHooksOnly` or `disableAllHooks` to `true`, user hooks won't run. Say so; the `CLAUDE.md` import still works.
-5. Tell the user to open a **new** session and look for `📋 agent-desk loaded · …` as its first line. If the line doesn't appear, the hooks were blocked or failed; check step 4.
+5. Tell the user to open a **new** session, send any message, and look for `📋 agent-desk loaded · …`. The CLI shows it as a system line. The desktop app doesn't show hook messages, so Claude starts its first reply with it instead. If it doesn't appear, the hooks were blocked or failed; check step 4.
 6. Suggest running `/backfill` once in that new session.
 
 ## Daily use
@@ -78,7 +78,7 @@ First time only: run `/backfill`. It builds `now.md` from your last 14 days of s
 
 | When | What |
 |---|---|
-| A new session starts | Injects `now.md` plus the tail of today's and yesterday's logs, and shows `📋 agent-desk loaded · N waiting on you` |
+| A new session starts | Injects `now.md` plus the tail of today's and yesterday's logs, and shows `📋 agent-desk loaded · N waiting on you` (CLI: as a system line; desktop app: as the start of Claude's first reply) |
 | Every prompt | Injects log lines that other sessions have added since your last prompt |
 | Always | `~/.claude/CLAUDE.md` imports `protocol.md`: the decision rights and logging format |
 
