@@ -72,7 +72,7 @@ Claude, do these in order and report each result:
 2. **Work:** sessions log on their own. Run `/checkpoint` to force an entry.
 3. **Check-in, 2× a day:** `/standup` shows what shipped, up to 3 decisions, and what's at risk. Answer in one line.
 
-First time only: run `/backfill`. It builds `now.md` from your last 14 days of sessions.
+First time only: run `/backfill`. It builds `now.md` from your last 14 days of sessions; `/backfill 30` looks back 30 days instead.
 
 ## What happens behind the scenes
 

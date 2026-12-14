@@ -49,10 +49,16 @@ echo "/backfill"
 mkdir -p "$T/.claude/projects/p"
 printf '%s\n' '{"type":"user","cwd":"/tmp/proj","message":{"content":"arrows → and ✓ marks"}}' \
   > "$T/.claude/projects/p/s.jsonl"
-BF="$(grep -o '`[^`]*session_digest.py[^`]*`' "$T/.claude/commands/backfill.md" | tr -d '`')"
+printf '%s\n' '{"type":"user","cwd":"/tmp/old","message":{"content":"from twenty days ago"}}' \
+  > "$T/.claude/projects/p/old.jsonl"
+touch -d "20 days ago" "$T/.claude/projects/p/old.jsonl"
+# /backfill 30 → the agent substitutes N=30 into the command.
+BF="$(grep -o '`[^`]*session_digest.py[^`]*`' "$T/.claude/commands/backfill.md" | tr -d '`' | sed 's/--days N/--days 30/')"
 bash -c "$BF" > "$T/bf.out" 2>"$T/err"; rc=$?
 check "backfill digest command runs" '[[ $rc -eq 0 && -n "$BF" ]]' || cat "$T/err"
 check "backfill digest keeps non-ASCII text" 'grep -q "arrows → and ✓" "$T/bf.out"'
+check "/backfill 30 reaches a 20-day-old session" 'grep -q "from twenty days ago" "$T/bf.out"'
+check "/backfill takes a days argument" 'grep -q "argument-hint" "$T/.claude/commands/backfill.md"'
 
 echo "uninstall"
 bash "$SRC/uninstall.sh" > "$T/un.out" 2>&1; rc=$?
