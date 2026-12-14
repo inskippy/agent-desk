@@ -16,7 +16,8 @@ def disabled() -> bool:
 
 def read_input() -> dict:
     try:
-        return json.load(sys.stdin)
+        # Claude Code sends UTF-8; Windows would otherwise decode it as cp1252.
+        return json.loads(sys.stdin.buffer.read().decode("utf-8"))
     except Exception:
         return {}
 

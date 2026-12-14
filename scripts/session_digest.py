@@ -7,6 +7,7 @@ usage: session_digest.py [--days 14] [--per-session 12] [--chars 300]
 """
 import argparse
 import json
+import sys
 import time
 from collections import defaultdict
 from pathlib import Path
@@ -43,6 +44,7 @@ def digest(path: Path, per_session: int, chars: int):
 
 
 def main() -> None:
+    sys.stdout.reconfigure(encoding="utf-8")  # Windows pipes default to cp1252
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=14)
     ap.add_argument("--per-session", type=int, default=12)

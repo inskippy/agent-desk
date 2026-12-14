@@ -2,7 +2,11 @@
 # Removes agent-desk hooks, import line, and commands. Leaves the vault untouched.
 set -euo pipefail
 CLAUDE="$HOME/.claude"
-PY="${AGENT_DESK_PYTHON:-python3}"
+# A Python that actually runs (on Windows, `python3` is often a Store stub that only prints an error).
+PY="${AGENT_DESK_PYTHON:-}"
+if [[ -z "$PY" ]]; then
+  for c in python3 python; do "$c" -c '' >/dev/null 2>&1 && { PY="$c"; break; }; done
+fi
 
 SETTINGS="$CLAUDE/settings.json"
 if [[ -f "$SETTINGS" ]]; then

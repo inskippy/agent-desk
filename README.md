@@ -2,13 +2,69 @@
 
 Every Claude Code session shares one state vault. You check in twice a day instead of babysitting each session.
 
+## How it fits together
+
+```mermaid
+flowchart LR
+    you(["You<br/>/standup 2× a day"])
+
+    subgraph sessions["Claude Code sessions (any folder)"]
+        A["Session A<br/>sid:3f2a · T1"]
+        B["Session B<br/>sid:9c1e · T2"]
+    end
+
+    subgraph claude["~/.claude"]
+        md["CLAUDE.md<br/>@imports protocol.md"]
+        hs["settings.json<br/>SessionStart + UserPromptSubmit hooks"]
+        cmd["commands/<br/>/brief /checkpoint /standup /backfill"]
+    end
+
+    subgraph vault["~/agent-desk-vault"]
+        now["now.md<br/>current state + Waiting on Adam"]
+        log["log/YYYY-MM-DD.md<br/>append-only, every entry has sid:"]
+        reg["sessions.json<br/>sid → folder + resume command"]
+        proj["projects/slug.md"]
+    end
+
+    md -.->|"rules: decision rights, log format"| A & B
+    hs -->|"on start: inject now.md + recent log"| A & B
+    hs -->|"every prompt: inject other sessions' new lines"| A & B
+    hs -->|register| reg
+    A & B -->|append entries| log
+    you -->|/standup| cmd
+    cmd -->|"reads log + sessions.json, rewrites"| now
+    now -->|"Decide items + resume commands"| you
+    log --- proj
+```
+
+Sessions never talk to each other directly. They all write to the same log, and the hooks feed each session what the others wrote.
+
 ## Install (2 min)
 
 ```bash
-git clone <your-repo-url> agent-desk && cd agent-desk && ./install.sh
+git clone https://github.com/inskippy/agent-desk.git && cd agent-desk && bash install.sh
 ```
 
-You need Python 3, on macOS, Linux or WSL. If your machine's command is `python` rather than `python3`, use `AGENT_DESK_PYTHON=python ./install.sh`.
+You need Python 3 and bash: macOS, Linux, WSL, or Git Bash on Windows. The installer uses whichever of `python3`/`python` actually runs; override with `AGENT_DESK_PYTHON=...`. It's safe to re-run, and it backs up `settings.json` before editing it.
+
+Test: `bash tests/run.sh` installs into a throwaway home, runs the hooks the way Claude Code does, and uninstalls. It should print `PASS`.
+
+**Already-open sessions don't pick it up.** Hooks and the `CLAUDE.md` import load when a session starts. Start a new session, or resume an existing one (resuming counts as a start).
+
+### Setting up a new machine with Claude
+
+Paste this into a Claude Code session on that machine:
+
+> Set up agent-desk from https://github.com/inskippy/agent-desk. Follow its README's "Setting up a new machine with Claude" steps and report each result.
+
+Claude, do these in order and report each result:
+
+1. Clone the repo, or `git pull` it if it's already cloned.
+2. Run `bash tests/run.sh`. It must print `PASS`. If it doesn't, stop and report which checks failed.
+3. Run `bash install.sh`.
+4. Check that `~/.claude/settings.json` has `SessionStart` and `UserPromptSubmit` hooks that point at `~/.claude/agent-desk/hooks/`. On a work machine, also check for managed settings: `/Library/Application Support/ClaudeCode/managed-settings.json` (macOS), `/etc/claude-code/managed-settings.json` (Linux), or `C:\Program Files\ClaudeCode\managed-settings.json` (Windows). If it sets `allowManagedHooksOnly` or `disableAllHooks` to `true`, user hooks won't run. Say so; the `CLAUDE.md` import still works.
+5. Tell the user to open a **new** session and look for `📋 agent-desk loaded · …` as its first line. If the line doesn't appear, the hooks were blocked or failed; check step 4.
+6. Suggest running `/backfill` once in that new session.
 
 ## Daily use
 

@@ -6,9 +6,14 @@ SRC="$(cd "$(dirname "$0")" && pwd)"
 CLAUDE="$HOME/.claude"
 DEST="$CLAUDE/agent-desk"
 VAULT="${AGENT_DESK_VAULT:-$HOME/agent-desk-vault}"
-PY="${AGENT_DESK_PYTHON:-python3}"
-
-command -v "$PY" >/dev/null || { echo "✗ $PY not found (set AGENT_DESK_PYTHON)"; exit 1; }
+# A Python that actually runs (on Windows, `python3` is often a Store stub that only prints an error).
+PY="${AGENT_DESK_PYTHON:-}"
+if [[ -z "$PY" ]]; then
+  for c in python3 python; do "$c" -c '' >/dev/null 2>&1 && { PY="$c"; break; }; done
+fi
+[[ -n "$PY" ]] && "$PY" -c '' >/dev/null 2>&1 || { echo "✗ no working python3/python found (set AGENT_DESK_PYTHON)"; exit 1; }
+# Hook commands must work outside Git Bash too, so use a C:/... path on Windows.
+HOOKDIR="$DEST"; command -v cygpath >/dev/null && HOOKDIR="$(cygpath -m "$DEST")"
 
 # 1. Copy hooks, scripts, protocol
 mkdir -p "$DEST" "$CLAUDE/commands"
@@ -21,7 +26,7 @@ for f in "$SRC"/commands/*.md; do
   if [[ -e "$target" ]] && ! grep -q '<!-- agent-desk -->' "$target"; then
     echo "! skipped /${name%.md}: a different command with that name already exists"
   else
-    cp "$f" "$target"; echo "✓ /${name%.md}"
+    sed "s|python3 ~/|$PY ~/|g" "$f" > "$target"; echo "✓ /${name%.md}"
   fi
 done
 
@@ -43,7 +48,7 @@ echo "✓ CLAUDE.md imports protocol"
 # 5. Register hooks in settings.json
 SETTINGS="$CLAUDE/settings.json"
 [[ -f "$SETTINGS" ]] && cp "$SETTINGS" "$SETTINGS.bak.$(date +%Y%m%d%H%M%S)"
-"$PY" - "$SETTINGS" "$PY" "$DEST" <<'EOF'
+"$PY" - "$SETTINGS" "$PY" "$HOOKDIR" <<'EOF'
 import json, sys, pathlib
 path, py, dest = pathlib.Path(sys.argv[1]), sys.argv[2], sys.argv[3]
 s = json.loads(path.read_text()) if path.exists() and path.read_text().strip() else {}
