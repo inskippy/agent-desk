@@ -13,6 +13,10 @@ ok()   { echo "  ok   $1"; }
 fail() { echo "  FAIL $1"; fails=$((fails+1)); }
 check() { if eval "$2"; then ok "$1"; else fail "$1"; fi; }
 
+echo "checkout"
+# CRLF breaks bash outside Git Bash (WSL, macOS, Linux): `set: pipefail\r`.
+check "scripts have LF line endings" '[[ $(cat "$SRC"/*.sh "$SRC"/tests/*.sh "$SRC"/hooks/*.py | tr -dc "\r" | wc -c) -eq 0 ]]'
+
 echo "install"
 bash "$SRC/install.sh" > "$T/install.out" 2>&1; rc=$?
 check "install.sh exits 0" '[[ $rc -eq 0 ]]' || cat "$T/install.out"

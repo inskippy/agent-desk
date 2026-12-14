@@ -1,0 +1,3 @@
+# Scripts must keep LF endings: CRLF breaks bash outside Git Bash.
+*.sh text eol=lf
+*.py text eol=lf
